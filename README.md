@@ -28,7 +28,6 @@ PV-ML-HPPK/
 │   │   └── helper.py
 │   ├── config.py
 │   └── main.py
-├── app/
 ├── requirements.txt
 ├── pyproject.toml
 ├── LICENSE 
