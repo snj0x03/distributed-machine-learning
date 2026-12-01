@@ -3,7 +3,7 @@
 ## Project Structure
 
 ```
-PV-ML-HPPK/
+distributed-machine-learning/
 ├── notebooks/
 │   └── *.ipynb          
 ├── data/
@@ -18,6 +18,7 @@ PV-ML-HPPK/
 │   │   │── tabr/
 │   │   │   │── model.py
 │   │   │   │── train.py
+│   │   │   │── retrival.py
 │   │   │   └── pipeline.py
 │   │   └── xgboost
 │   │       └── pipeline.py
@@ -29,7 +30,6 @@ PV-ML-HPPK/
 │   ├── config.py
 │   └── main.py
 ├── requirements.txt
-├── pyproject.toml
 ├── LICENSE 
 └── README.md
 ```
