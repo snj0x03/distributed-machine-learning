@@ -6,13 +6,12 @@ import time
 from pyspark.sql import SparkSession
 
 from config import CONFIG
-from common.preprocessing import prepare_dataset
-from common.metrics import evaluate_predictions
+from preprocess.preprocess import prepare_dataset
+from evaluation.metrics import evaluate_predictions
 
-from tabr.pipeline import run_tabr
-from xgboost_pipeline.pipeline import run_xgboost
+from pipeline.tabr.pipeline import run_tabr
+from pipeline.xgboost.pipeline import run_xgboost
 
-from utils.helper import save_results
 
 
 def create_spark():

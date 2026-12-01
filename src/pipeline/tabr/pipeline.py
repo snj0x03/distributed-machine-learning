@@ -1,5 +1,6 @@
 import time
 from pyspark.ml.torch.distributor import TorchDistributor
+from pipeline.tabr.train import train
 
 
 def run_tabr(spark, datasets, config):
@@ -25,18 +26,20 @@ def run_tabr(spark, datasets, config):
         use_gpu=False
     )
 
-    distributor.run(
-        "tabr/train.py",
-        "--train-path", f"{base}/train",
-        "--validation-path", f"{base}/validation",
-        "--test-path", f"{base}/test",
-        "--epochs", str(settings["epochs"]),
-        "--batch-size", str(settings["batch_size"]),
-        "--hidden-dim", str(settings["hidden_dim"]),
-        "--top-k", str(settings["top_k"]),
-        "--learning-rate", str(settings["learning_rate"]),
-        "--output-path", config["output_path"] + "tabr/"
-    )
+    # distributor.run(
+    #     "tabr/train.py",
+    #     "--train-path", f"{base}/train",
+    #     "--validation-path", f"{base}/validation",
+    #     "--test-path", f"{base}/test",
+    #     "--epochs", str(settings["epochs"]),
+    #     "--batch-size", str(settings["batch_size"]),
+    #     "--hidden-dim", str(settings["hidden_dim"]),
+    #     "--top-k", str(settings["top_k"]),
+    #     "--learning-rate", str(settings["learning_rate"]),
+    #     "--output-path", config["output_path"] + "tabr/"
+    # )
+
+    distributor.run(train, epochs=10, num_classes=10)
 
     elapsed = time.perf_counter() - start
 
