@@ -1,147 +1,139 @@
-
 import json
 import os
 import time
+import argparse
 
 from pyspark.sql import SparkSession
+from pyspark.storagelevel import StorageLevel
 
-from config import CONFIG
-from preprocess.preprocess import prepare_dataset
-from evaluation.metrics import evaluate_predictions
-
-from pipeline.tabr.pipeline import run_tabr
-from pipeline.xgboost.pipeline import run_xgboost
-
-
-
-def create_spark():
-
-    return (
-        SparkSession.builder
-        .appName("TabR-vs-Spark-XGBoost-Benchmark")
-        .getOrCreate()
-    )
-
-
-def save_results(results, output_path):
-
-    os.makedirs("results", exist_ok=True)
-
-    with open("results/comparison.json", "w") as f:
-        json.dump(results, f, indent=4)
-
-    rows = [
-        (
-            r["model"],
-            r["training_seconds"],
-            r["accuracy"],
-            r["precision"],
-            r["recall"],
-            r["f1"],
-            r["roc_auc"],
-            r["throughput_records_per_second"]
-        )
-        for r in results
-    ]
-
-    columns = [
-        "model",
-        "training_seconds",
-        "accuracy",
-        "precision",
-        "recall",
-        "f1",
-        "roc_auc",
-        "throughput_records_per_second"
-    ]
-
-    spark = SparkSession.getActiveSession()
-
-    spark.createDataFrame(
-        rows, columns
-    ).write.mode("overwrite").option(
-        "header", True
-    ).csv(output_path + "comparison_csv/")
-
-    print("\nBENCHMARK RESULTS")
-
-    for result in results:
-        print("\n", result["model"])
-        for key, value in result.items():
-            print(f"{key}: {value}")
+from dataset.load import prepare_dataset
+from evaluation.evaluate import evaluate_predictions
+from pipeline.kmeans import get_kmeans_pipeline
+from pipeline.kmeansplus import get_kmeansplus_pipeline
+from pipeline.gmm import get_gmm_pipeline 
 
 
 def main():
 
-    spark = create_spark()
+    parser = argparse.ArgumentParser()
 
-    print("Preparing shared dataset...")
+    parser.add_argument("-i", "--input")
+    parser.add_argument("-o", "--output")
+    parser.add_argument("-n", "--name")
+    parser.add_argument("-x", "--node")
 
-    datasets = prepare_dataset(spark, CONFIG)
+    args = parser.parse_args()
+    
+    spark = (
+        SparkSession.builder
+        .appName("Final")
+        .master("local[*]")
+        .config("spark.driver.memory", "6g")
+        .config("spark.sql.shuffle.partitions", "16")   
+        .getOrCreate()
+    )
 
     results = []
 
-    # -------------------------
-    # PIPELINE A: TABR
-    # -------------------------
 
-    if CONFIG["benchmark"]["run_tabr"]:
+    # Preprocessing
+    
+    processing_start = time.perf_counter()
+    train_df, test_df, features_col, n_features = prepare_dataset(spark, args.input, args.name)
+    train_df = train_df.persist(StorageLevel.MEMORY_AND_DISK)
+    test_df = test_df.persist(StorageLevel.MEMORY_AND_DISK)
+    processing_end = time.perf_counter()
 
-        print("\nRunning TabR pipeline...")
+    results.append({
+        "dataset_loading_time": processing_end - processing_start,
+    })
 
-        tabr_result = run_tabr(
-            spark,
-            datasets,
-            CONFIG
-        )
 
-        metrics = evaluate_predictions(
-            tabr_result["predictions"],
-            CONFIG["label_column"]
-        )
+    # K-means 
 
-        results.append({
-            "model": "TabR",
-            "training_seconds": tabr_result["training_seconds"],
-            **metrics
-        })
+    print("K-means Pipeline")
 
-    # -------------------------
-    # PIPELINE B: XGBOOST
-    # -------------------------
+    kmeans_pipeline = get_kmeans_pipeline(features_col)
 
-    if CONFIG["benchmark"]["run_xgboost"]:
+    fit_start = time.perf_counter()
+    kmeans_model = kmeans_pipeline.fit(train_df)
+    fit_end = time.perf_counter()
 
-        print("\nRunning Spark XGBoost pipeline...")
+    predict_start = time.perf_counter()
+    kmeans_predictions = kmeans_model.transform(test_df)
+    predict_end = time.perf_counter()
 
-        xgb_result = run_xgboost(
-            spark,
-            datasets,
-            CONFIG
-        )
+    evaluate_start = time.perf_counter()
+    kmeans_score = evaluate_predictions(kmeans_predictions, "scaled_features", n_features)
+    evaluate_end = time.perf_counter()
 
-        metrics = evaluate_predictions(
-            xgb_result["predictions"],
-            CONFIG["label_column"]
-        )
+    results.append({
+        "model": "K-means",
+        "training_time": fit_end - fit_start,
+        "prediction_time": predict_end - predict_start,
+        "evluation_time": evaluate_end - evaluate_start,
+        **kmeans_score
+    })
 
-        results.append({
-            "model": "Spark XGBoost",
-            "training_seconds": xgb_result["training_seconds"],
-            **metrics
-        })
 
-    # -------------------------
-    # SAVE BENCHMARK
-    # -------------------------
+    # K-means++
 
-    save_results(
-        results,
-        CONFIG["output_path"]
-    )
+    print("K-means++ Pipeline")
 
-    for dataset in datasets.values():
-        dataset.unpersist()
+    kmeansplus_pipeline = get_kmeansplus_pipeline(features_col)
+
+    fit_start = time.perf_counter()
+    kmeansplus_model = kmeansplus_pipeline.fit(train_df)
+    fit_end = time.perf_counter()
+
+    predict_start = time.perf_counter()
+    kmeansplus_predictions = kmeansplus_model.transform(test_df)
+    predict_end = time.perf_counter()
+
+    evaluate_start = time.perf_counter()
+    kmeansplus_score = evaluate_predictions(kmeansplus_predictions, "scaled_features", n_features)
+    evaluate_end = time.perf_counter()
+
+    results.append({
+        "model": "K-means++",
+        "training_time": fit_end - fit_start,
+        "prediction_time": predict_end - predict_start,
+        "evluation_time": evaluate_end - evaluate_start,
+        **kmeansplus_score
+    })
+
+
+    # GMM
+
+    print("GMM Pipeline")
+    
+    gmm_pipeline = get_gmm_pipeline(features_col)
+
+    fit_start = time.perf_counter()
+    gmm_model = gmm_pipeline.fit(train_df)
+    fit_end = time.perf_counter()
+
+    predict_start = time.perf_counter()
+    gmm_predictions = gmm_model.transform(test_df)
+    predict_end = time.perf_counter()
+
+    evaluate_start = time.perf_counter()
+    gmm_score = evaluate_predictions(gmm_predictions, "scaled_features", n_features)
+    evaluate_end = time.perf_counter()
+
+    results.append({
+        "model": "GMM",
+        "training_time": fit_end - fit_start,
+        "prediction_time": predict_end - predict_start,
+        "evluation_time": evaluate_end - evaluate_start,
+        **gmm_score
+    })
+
+
+    # Save Benchmark
+
+    results_df = spark.createDataFrame(results)
+    results_df.write.mode("overwrite").json(f"{args.output}/{args.name}_{args.node}")
 
     spark.stop()
 
