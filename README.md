@@ -36,15 +36,23 @@ distributed-machine-learning/
 Run the following command to preprocess the dataset and save the train and test split in parquet format for later training.
 
 ```bash 
-python scripts/preprocess.py --input s3://<bucket>/input/[HIGGS or SUSY].csv --output s3://<bucket>/input/processed --name [HIGGS or SUSY]
+python scripts/preprocess.py \
+  --input s3://<bucket>/input/[HIGGS or SUSY].csv \ 
+  --output s3://<bucket>/input/processed \
+  --name [HIGGS or SUSY]
 ```
 
 ## Running the pipeline
 
-```bash
-python src/main.py --input s3://<bucket>/input/processed --output s3://<bucket>/output --name [HIGGS or SUSY] --node [1, 2, or 3]
-```
+The distributed spark pipeline will execute the Gaussian Mixture Model, K-Means, and K-Means++ in a single run. Run the following command to execute the pipeline.
 
+```bash
+python src/main.py \
+  --input s3://<bucket>/input/processed \
+  --output s3://<bucket>/output \
+  --name [HIGGS or SUSY] \
+  --node [1, 2, or 3]
+```
 
 ## EMR Spark Configuration 
 
@@ -57,9 +65,9 @@ python scripts/getConf.py
 The following spark-submit configuration specify the enviroment in which the project was conducted. The dependenices.zip is a compressed file containing the dataset, pipeline, and evaluation folder as they are required to execute the pipeline.
 
 ```bash 
-spark-submit --py-files s3://<bucket>/code/dependencies.zip --driver-memory 2g --driver-cores 1 --executor-memory 6g --executor-cores 2
+spark-submit --py-files s3://<bucket>/code/dependencies.zip \
+  --driver-memory 2g \
+  --driver-cores 1 \
+  --executor-memory 6g \
+  --executor-cores 2
 ```
-
-
-
-
