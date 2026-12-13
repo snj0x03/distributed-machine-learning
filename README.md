@@ -62,7 +62,7 @@ Run the following command to check the default configuration on AWS EMR.
 python scripts/getConf.py
 ```
 
-The following spark-submit configuration specify the enviroment in which the project was conducted. The dependenices.zip is a compressed file containing the dataset, pipeline, and evaluation folder as they are required to execute the pipeline.
+The following spark-submit configuration specify the environment in which the project was conducted. The dependenices.zip is a compressed file containing the dataset, pipeline, and evaluation folder as they are required to execute the pipeline.
 
 ```bash 
 spark-submit --py-files s3://<bucket>/code/dependencies.zip \
