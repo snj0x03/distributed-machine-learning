@@ -23,7 +23,7 @@ distributed-machine-learning/
 │   ├── evaluation
 │   │   └── evaluate.py
 │   └── main.py
-├── srcipts/
+├── scripts/
 │   ├── getConf.py 
 │   └── preprocess.py
 ├── requirements.txt
