@@ -1,35 +1,45 @@
 # Spark EMR Project
 
+The project conducts experiments on clustering models using the SUSY and HIGGS dataset obtained from the UCI machine learning repository. Additionally, the distributed spark pipeline is executed on AWS EMR to measure theruntime benchmark.
+
 ## Project Structure
 
 ```
 distributed-machine-learning/
 ├── notebooks/
-│   └── *.ipynb          
+│   ├── Clustering_SUSY.ipynb
+│   └── Clustering_HIGGS.ipynb          
 ├── data/
-│   ├── raw
-│   └── processed
-├── results/
-│   └── *.csv
+│   ├── raw/
+│   ├── processed/
+│   └── results/
 ├── src/
-│   ├── preprocess
-│   │   └── preprocess.py
+│   ├── dataset 
+│   │   └── load.py
 │   ├── pipeline
-│   │   │── tabr/
-│   │   │   │── model.py
-│   │   │   │── train.py
-│   │   │   │── retrival.py
-│   │   │   └── pipeline.py
-│   │   └── xgboost
-│   │       └── pipeline.py
+│   │   │── gmm.py
+│   │   │── kmeans.py
+│   │   └── kmeansplus.py
 │   ├── evaluation
-│   │   │── metrics.py
-│   │   └── benchmark.py
-│   ├── utils
-│   │   └── helper.py
-│   ├── config.py
+│   │   └── evaluate.py
 │   └── main.py
+├── srcipts/
+│   ├── getConf.py 
+│   └── preprocess.py
 ├── requirements.txt
 ├── LICENSE 
 └── README.md
 ```
+
+## Preprocessing 
+
+Run the following command the check the default configuration on AWS EMR.```bash 
+pythong scripts/preprocess.py 
+```
+
+## Running the pipeline
+
+
+## EMR Spark Configuration 
+
+
