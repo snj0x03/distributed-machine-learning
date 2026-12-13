@@ -14,10 +14,8 @@ TRAIN_RATIO = 0.8
 SEED = 42
 
 
-def preprocess_dataset(spark, input_path, output_path):
+def preprocess_dataset(spark, input_path, output_path, name):
 
-    # Detect dataset from filename
-    name = os.path.basename(input_path).split(".")[0].upper()
 
     if name not in DATASETS:
         raise ValueError(f"Unsupported dataset: {name}")
@@ -76,20 +74,19 @@ def preprocess_dataset(spark, input_path, output_path):
     )
 
     # Save Parquet
-    dataset_path = os.path.join(output_path, name)
 
     train_df.write.mode("overwrite").parquet(
-        os.path.join(dataset_path, "train")
+        f"{output_path}/{name}/train"
     )
 
     test_df.write.mode("overwrite").parquet(
-        os.path.join(dataset_path, "test")
+        f"{output_path}/{name}/test"
     )
 
     print(f"\n{name} preprocessing completed")
     print(f"Training rows: {train_df.count()}")
     print(f"Testing rows: {test_df.count()}")
-    print(f"Output: {dataset_path}")
+    print(f"Output: {output_path}")
 
     df.unpersist()
 
@@ -112,13 +109,17 @@ def main():
         required=True,
     )
 
+    parser.add_argument(
+        "--name",
+        type=str,
+        required=True,
+    )
+
     args = parser.parse_args()
 
     spark = (
         SparkSession.builder
         .appName("DatasetPreprocessing")
-        .master("local[*]")
-        .config("spark.driver.memory", "6g")
         .getOrCreate()
     )
 
@@ -126,7 +127,8 @@ def main():
         preprocess_dataset(
             spark,
             args.input,
-            args.output
+            args.output,
+            args.name
         )
     finally:
         spark.stop()
