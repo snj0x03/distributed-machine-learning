@@ -27,9 +27,6 @@ def main():
     spark = (
         SparkSession.builder
         .appName("Final")
-        .master("local[*]")
-        .config("spark.driver.memory", "6g")
-        .config("spark.sql.shuffle.partitions", "16")   
         .getOrCreate()
     )
 
