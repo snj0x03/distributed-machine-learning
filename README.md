@@ -2,6 +2,7 @@
 
 The project conducts experiments on clustering models using the SUSY and HIGGS dataset obtained from the UCI machine learning repository. Additionally, the distributed spark pipeline is executed on AWS EMR to measure theruntime benchmark.
 
+Dataset Resources: [HIGGS](https://archive.ics.uci.edu/dataset/280/higgs) & [SUSY](https://archive.ics.uci.edu/dataset/279/susy)
 ## Project Structure
 
 ```
